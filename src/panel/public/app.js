@@ -137,10 +137,28 @@ function statusBadgeInfo(account) {
   return { text: '正常', cls: 'badge-success' };
 }
 
+function openLoginModal() {
+  resetLoginModal();
+  el.loginDialog.showModal();
+}
+
 function renderAccounts() {
   const accounts = state.overview?.accounts || [];
+  el.runAllBtn.disabled = !accounts.some((item) => item.enabled && item.status !== 'auth_expired');
   if (accounts.length === 0) {
-    const empty = createNode('div', 'empty-hint', '暂无小黑盒账号，点击右上角“添加账号”完成短信登录。');
+    const empty = createNode('div', 'empty-onboarding');
+    empty.appendChild(createNode('h3', '', '欢迎使用 Heybox Daily 控制台'));
+    empty.appendChild(
+      createNode(
+        'p',
+        '',
+        '尚未绑定小黑盒账号。请先在页面中完成短信登录（支持腾讯人机验证），随后即可检查或执行每日任务、参与抽奖活动以及开启每日定时自动运行。',
+      ),
+    );
+    const cta = createNode('button', 'btn btn-primary', '立即短信登录');
+    cta.type = 'button';
+    cta.addEventListener('click', openLoginModal);
+    empty.appendChild(cta);
     el.accountsGrid.replaceChildren(empty);
     state.selectedAccountId = null;
     renderActivities();
@@ -665,10 +683,7 @@ el.scheduleForm.addEventListener('submit', async (event) => {
   }
 });
 
-el.openLoginBtn.addEventListener('click', () => {
-  resetLoginModal();
-  el.loginDialog.showModal();
-});
+el.openLoginBtn.addEventListener('click', openLoginModal);
 
 el.closeLoginBtn.addEventListener('click', () => el.loginDialog.close());
 el.cancelLoginBeginBtn.addEventListener('click', () => el.loginDialog.close());

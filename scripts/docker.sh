@@ -20,16 +20,19 @@ usage() {
 用法：./scripts/docker.sh [命令] [选项]
 
 命令：
-  start               构建镜像；若未登录则先引导短信登录，随后执行当天任务（默认）
-  panel [动作]        管理自部署 Web 面板（动作：up[默认]、down、restart、logs、build）
-  build               构建 heybox、login 和 panel 镜像
-  login               构建镜像并执行短信登录（生成或更新 private/config.json）
-  check               构建镜像并查看今日任务进度
-  run                 构建镜像并执行当天未完成的任务
+  start               构建并启动 Web 面板（默认）；访问页面后再在网页中登录与操作
+  panel [动作]        管理 Web 面板（动作：up[默认]、down、restart、logs、build）
+  down                停止并移除 Web 面板容器（等同于 panel down）
+  restart             重启 Web 面板容器（等同于 panel restart）
+  logs                查看 Web 面板日志（等同于 panel logs）
+  build               构建 panel、heybox 和 login 镜像
+  login               [CLI 模式] 构建镜像并在终端执行短信登录
+  check               [CLI 模式] 构建镜像并查看今日任务进度
+  run                 [CLI 模式] 构建镜像并执行当天未完成的任务
   help                显示此帮助信息
 
 选项：
-  --no-build          跳过镜像构建（适合已构建后的定时任务或快速启动）
+  --no-build          跳过镜像构建（适合已构建后的快速启动或定时任务）
   --no-cache          构建镜像时不使用缓存
   -T, --no-tty        禁用伪终端分配（非交互环境会自动启用）
   -h, --help          显示此帮助信息
@@ -38,12 +41,10 @@ usage() {
   PANEL_PORT          Web 面板宿主机映射端口（默认 8790）
 
 示例：
-  ./scripts/docker.sh
-  ./scripts/docker.sh panel
-  ./scripts/docker.sh panel down
-  ./scripts/docker.sh login
-  ./scripts/docker.sh check --no-build
-  ./scripts/docker.sh run --no-build -T
+  ./scripts/docker.sh                  # 一键打包并启动 Web 面板
+  ./scripts/docker.sh logs             # 查看 Web 面板日志
+  ./scripts/docker.sh down             # 停止并移除 Web 面板容器
+  ./scripts/docker.sh check --no-build # 使用 CLI 模式查看进度
 EOF
 }
 
@@ -84,7 +85,7 @@ is_non_interactive() {
 
 run_login() {
   if is_non_interactive; then
-    echo "错误：短信登录需要交互式终端，请在终端中运行：./scripts/docker.sh login" >&2
+    echo "错误：终端短信登录需要交互式终端，请运行 ./scripts/docker.sh login 或直接访问 Web 面板完成登录。" >&2
     exit 1
   fi
   compose run --rm login
@@ -101,9 +102,17 @@ run_heybox() {
 
 require_config() {
   if [ ! -f "$CONFIG_FILE" ]; then
-    echo "错误：未找到账号配置 $CONFIG_FILE，请先运行：./scripts/docker.sh login" >&2
+    echo "错误：未找到账号配置 $CONFIG_FILE，请先访问 Web 面板登录，或运行 ./scripts/docker.sh login" >&2
     exit 1
   fi
+}
+
+panel_up() {
+  ensure_dirs
+  build_services panel
+  compose up -d panel
+  echo "Web 面板已启动：http://localhost:${PANEL_PORT}"
+  echo "请先在浏览器打开上述页面，在网页中完成短信登录、任务执行、抽奖参与和定时配置。"
 }
 
 while [ "$#" -gt 0 ]; do
@@ -121,9 +130,17 @@ while [ "$#" -gt 0 ]; do
       usage
       exit 0
       ;;
-    start|panel|build|login|check|run|help)
-      if [ "$COMMAND" = "panel" ] && [ -z "$PANEL_ACTION" ] && [ "$1" = "build" ]; then
-        PANEL_ACTION=$1
+    start|panel|down|restart|logs|build|login|check|run|help)
+      if [ "$COMMAND" = "panel" ] && [ -z "$PANEL_ACTION" ]; then
+        case "$1" in
+          down|restart|logs|build)
+            PANEL_ACTION=$1
+            ;;
+          *)
+            echo "错误：只能指定一个命令（已指定 '$COMMAND'，多余参数 '$1'）。" >&2
+            exit 1
+            ;;
+        esac
       elif [ -n "$COMMAND" ]; then
         echo "错误：只能指定一个命令（已指定 '$COMMAND'，多余参数 '$1'）。" >&2
         exit 1
@@ -131,7 +148,7 @@ while [ "$#" -gt 0 ]; do
         COMMAND=$1
       fi
       ;;
-    up|down|restart|logs)
+    up)
       if [ "$COMMAND" != "panel" ] || [ -n "$PANEL_ACTION" ]; then
         echo "错误：未知参数 '$1'，请使用 --help 查看用法。" >&2
         exit 1
@@ -156,17 +173,17 @@ fi
 require_docker
 
 case "$COMMAND" in
+  start)
+    panel_up
+    ;;
   build)
-    build_services heybox login panel
+    build_services panel heybox login
     ;;
   panel)
     PANEL_ACTION=${PANEL_ACTION:-up}
     case "$PANEL_ACTION" in
       up)
-        ensure_dirs
-        build_services panel
-        compose up -d panel
-        echo "Web 面板已启动：http://localhost:${PANEL_PORT}"
+        panel_up
         ;;
       down)
         compose rm -sf panel
@@ -183,6 +200,16 @@ case "$COMMAND" in
         ;;
     esac
     ;;
+  down)
+    compose rm -sf panel
+    ;;
+  restart)
+    compose restart panel
+    echo "Web 面板已重启：http://localhost:${PANEL_PORT}"
+    ;;
+  logs)
+    compose logs -f --tail=100 panel
+    ;;
   login)
     ensure_dirs
     build_services heybox login
@@ -193,15 +220,5 @@ case "$COMMAND" in
     build_services heybox login
     require_config
     run_heybox "$COMMAND"
-    ;;
-  start)
-    ensure_dirs
-    build_services heybox login
-    if [ ! -f "$CONFIG_FILE" ]; then
-      echo "未检测到账号配置 ($CONFIG_FILE)，开始执行短信登录..."
-      run_login
-      require_config
-    fi
-    run_heybox run
     ;;
 esac

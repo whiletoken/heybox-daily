@@ -30,34 +30,24 @@ git clone https://github.com/Cansiny0320/heybox-daily.git
 cd heybox-daily
 ```
 
-也可以使用打包启动脚本一键构建镜像、引导登录并执行任务（首次使用先赋予执行权限）：
+使用打包启动脚本一键构建并启动自部署 Web 面板（默认监听端口 `8790`）：
 
 ```bash
 chmod +x scripts/docker.sh
-./scripts/docker.sh          # 构建镜像；未登录时先引导短信登录，再执行今日任务
-./scripts/docker.sh check    # 构建并查看今天任务进度
-./scripts/docker.sh login    # 仅重新登录
-./scripts/docker.sh panel    # 构建并启动自部署 Web 控制面板（默认端口 8790）
+./scripts/docker.sh          # 构建并启动 Web 面板（等同于 ./scripts/docker.sh panel）
 ```
 
-或者手动执行构建与登录：
+启动后在浏览器访问 `http://localhost:8790`（或 `http://<服务器IP>:8790`），在 Web 页面中完成短信登录（支持人机验证）、查看与执行每日任务、参与抽奖以及开启每日定时自动运行。
+
+如需使用命令行模式，也可以通过以下命令手动登录与运行：
 
 ```bash
-docker compose build heybox login
-docker compose run --rm login
+./scripts/docker.sh login    # 终端短信登录
+./scripts/docker.sh check    # 查看今天的任务进度
+./scripts/docker.sh run      # 完成今天剩下的任务
 ```
 
-登录后就可以查看和执行任务：
-
-```bash
-# 看今天的任务进度
-docker compose run --rm heybox check
-
-# 完成今天剩下的任务
-docker compose run --rm heybox run
-```
-
-想每天自动运行，需要在服务器上加一个 cron 任务，配置方法和更新步骤见 [使用说明](docs/usage.md)。
+更多说明与宿主机 cron 配置方法见 [使用说明](docs/usage.md)。
 
 网站的开发、部署和数据备份见 [网站部署说明](docs/hosting.md)。
 
