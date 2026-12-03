@@ -18,7 +18,20 @@ chmod +x scripts/docker.sh
 ./scripts/docker.sh          # 构建镜像；未登录时先登录，再运行今日任务
 ./scripts/docker.sh check    # 查看今日任务进度（可加 --no-build 跳过构建）
 ./scripts/docker.sh login    # 重新短信登录
+./scripts/docker.sh panel    # 启动自部署 Web 面板（默认 http://localhost:8790）
 ```
+
+### 自部署 Web 面板
+
+如果希望通过网页管理多账号、完成人机验证登录、查看与参与抽奖活动或开启内置每日定时执行，可以启动 `panel` 服务：
+
+```bash
+./scripts/docker.sh panel        # 构建并后台启动（可用 PANEL_PORT=8080 ./scripts/docker.sh panel 指定端口）
+./scripts/docker.sh panel logs   # 查看面板日志
+./scripts/docker.sh panel down   # 停止并移除面板容器（保留 private/ 与 state/ 数据）
+```
+
+面板默认监听 `0.0.0.0:8790` 且**不设登录密码**，仅供本机或受信任的局域网内直接访问，请勿在未配置反向代理鉴权的情况下直接暴露到公网。启动后会自动兼容读取已有的 `private/config.json`，并将多账号配置和定时状态分别保存在 `private/panel-accounts.json` 与 `state/panel-state.json`。
 
 按提示输入手机号和验证码，国内手机号默认使用 `+86`，其他号码需包含国家或地区区号。程序通过 Node.js 和 jsdom 执行官方 SDK，每次新登录生成一次浏览器指纹并获取设备令牌，短信登录后读取任务接口核验账号，成功后生成 `private/config.json`。后续任务沿用已保存的设备和令牌，不重新生成指纹；无需安装浏览器。
 

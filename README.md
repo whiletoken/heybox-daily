@@ -37,6 +37,7 @@ chmod +x scripts/docker.sh
 ./scripts/docker.sh          # 构建镜像；未登录时先引导短信登录，再执行今日任务
 ./scripts/docker.sh check    # 构建并查看今天任务进度
 ./scripts/docker.sh login    # 仅重新登录
+./scripts/docker.sh panel    # 构建并启动自部署 Web 控制面板（默认端口 8790）
 ```
 
 或者手动执行构建与登录：

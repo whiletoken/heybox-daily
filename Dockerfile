@@ -46,3 +46,10 @@ ENTRYPOINT ["node", "apps/runner/src/preview-main.ts"]
 FROM runner AS token-service
 ENV PORT=8789
 ENTRYPOINT ["node", "apps/runner/src/token-main.ts"]
+
+FROM login AS panel
+COPY --from=app /build/src/panel/public ./dist/panel/public
+ENV HOST=0.0.0.0 PORT=8790
+EXPOSE 8790
+ENTRYPOINT ["node", "dist/panel/main.js"]
+CMD []

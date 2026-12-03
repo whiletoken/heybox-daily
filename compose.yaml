@@ -45,3 +45,28 @@ services:
       - no-new-privileges:true
     environment:
       TZ: Asia/Shanghai
+  panel:
+    build:
+      context: .
+      target: panel
+    init: true
+    restart: unless-stopped
+    read_only: true
+    ports:
+      - "${PANEL_PORT:-8790}:8790"
+    volumes:
+      - ./private:/app/private
+      - ./state:/app/state
+    tmpfs:
+      - /tmp:exec,size=512m
+    mem_limit: 1g
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TZ: Asia/Shanghai
+      HOST: 0.0.0.0
+      PORT: 8790

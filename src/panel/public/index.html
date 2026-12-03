@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Heybox Daily · 自部署控制台</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">H</span>
+        <div>
+          <h1 class="brand-title">Heybox Daily 控制台</h1>
+          <p class="brand-subtitle" id="beijing-clock">北京时间加载中…</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-secondary" id="refresh-btn">刷新状态</button>
+        <button type="button" class="btn btn-secondary" id="run-all-btn">全部执行</button>
+        <button type="button" class="btn btn-primary" id="open-login-btn">添加账号</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="status-banner" class="banner" role="status" aria-live="polite" hidden></div>
+
+    <section class="panel-section" aria-labelledby="accounts-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="accounts-heading">账号列表</h2>
+          <p class="section-desc">支持多账号短信登录、每日任务检查、手动补跑与启用/暂停。</p>
+        </div>
+      </div>
+      <div id="accounts-grid" class="accounts-grid"></div>
+    </section>
+
+    <div class="split-grid">
+      <section class="panel-section card" aria-labelledby="activities-heading">
+        <div class="section-header">
+          <div>
+            <h2 id="activities-heading">抽奖活动</h2>
+            <p class="section-desc" id="activities-account-label">请选择账号后加载活动列表</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="load-activities-btn">刷新活动</button>
+        </div>
+        <div id="activities-body" class="activities-body">
+          <p class="empty-hint">暂无活动数据，点击“刷新活动”读取当前可参与的抽奖。</p>
+        </div>
+      </section>
+
+      <section class="panel-section card" aria-labelledby="schedule-heading">
+        <div class="section-header">
+          <div>
+            <h2 id="schedule-heading">自动定时任务</h2>
+            <p class="section-desc">容器保持运行即可每天按北京时间自动执行所有已启用账号。</p>
+          </div>
+        </div>
+        <form id="schedule-form" class="schedule-form">
+          <div class="switch-row">
+            <input type="checkbox" id="schedule-enabled" name="scheduleEnabled">
+            <label for="schedule-enabled">开启每日自动执行</label>
+          </div>
+          <div class="field">
+            <label for="schedule-time">每日执行时间（北京时间）</label>
+            <input type="time" id="schedule-time" name="scheduleTime" required>
+            <span class="field-hint" id="last-scheduled-info">尚未触发自动定时任务</span>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="save-schedule-btn">保存定时设置</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <section class="panel-section card" aria-labelledby="history-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="history-heading">最近执行记录</h2>
+          <p class="section-desc">仅保留最近 200 条任务执行结果，凭据仅保存在本地 private 目录。</p>
+        </div>
+      </div>
+      <div id="history-container" class="history-container"></div>
+    </section>
+  </main>
+
+  <dialog id="login-dialog" aria-labelledby="login-dialog-title">
+    <div class="dialog-header">
+      <h1 id="login-dialog-title">短信登录小黑盒账号</h1>
+      <button type="button" class="btn-icon" id="close-login-btn" aria-label="关闭登录窗口">✕</button>
+    </div>
+    <p class="dialog-desc">通过官方短信接口在本地生成设备凭据，登录可能使手机端退出登录。</p>
+    <div id="login-error" class="inline-alert" role="alert" hidden></div>
+
+    <form id="login-begin-form" class="dialog-form">
+      <div class="field">
+        <label for="login-phone">手机号（国内默认 +86，海外请带区号）</label>
+        <input
+          type="tel"
+          id="login-phone"
+          name="phone"
+          autocomplete="tel"
+          inputmode="tel"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          placeholder="例如 13800138000"
+          required
+          autofocus
+        >
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="cancel-login-begin-btn">取消</button>
+        <button type="submit" class="btn btn-primary" id="send-code-btn">获取验证码</button>
+      </div>
+    </form>
+
+    <form id="login-verify-form" class="dialog-form" hidden>
+      <p class="field-hint" id="login-sent-hint">验证码已发送，请查收短信。</p>
+      <div class="field">
+        <label for="login-code">短信验证码（4-8 位数字）</label>
+        <input
+          type="text"
+          id="login-code"
+          name="code"
+          autocomplete="one-time-code"
+          inputmode="numeric"
+          pattern="\d{4,8}"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          placeholder="请输入短信验证码"
+          required
+        >
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="restart-login-btn">更换手机号</button>
+        <button type="submit" class="btn btn-primary" id="verify-code-btn">确认登录</button>
+      </div>
+    </form>
+
+    <div id="login-captcha-step" class="dialog-form" hidden>
+      <p class="field-hint">小黑盒要求完成腾讯人机验证后继续，请点击下方按钮打开验证窗口。</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="restart-captcha-btn">重新开始</button>
+        <button type="button" class="btn btn-primary" id="launch-captcha-btn">完成人机验证</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="confirm-dialog" aria-labelledby="confirm-dialog-title" closedby="any">
+    <div class="dialog-header">
+      <h1 id="confirm-dialog-title">确认操作</h1>
+      <button type="button" class="btn-icon" id="close-confirm-btn" aria-label="关闭确认窗口">✕</button>
+    </div>
+    <p id="confirm-dialog-message" class="dialog-desc"></p>
+    <ul id="confirm-follow-list" class="follow-list" hidden></ul>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" value="cancel" class="btn btn-secondary" autofocus>取消</button>
+      <button type="submit" value="confirm" class="btn btn-primary" id="confirm-ok-btn">确认</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
