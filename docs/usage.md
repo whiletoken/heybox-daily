@@ -11,6 +11,15 @@ docker compose build heybox login
 docker compose run --rm login
 ```
 
+也可以使用仓库自带的打包启动脚本（会自动创建 `private`/`state`、构建镜像并在未登录时引导登录）：
+
+```bash
+chmod +x scripts/docker.sh
+./scripts/docker.sh          # 构建镜像；未登录时先登录，再运行今日任务
+./scripts/docker.sh check    # 查看今日任务进度（可加 --no-build 跳过构建）
+./scripts/docker.sh login    # 重新短信登录
+```
+
 按提示输入手机号和验证码，国内手机号默认使用 `+86`，其他号码需包含国家或地区区号。程序通过 Node.js 和 jsdom 执行官方 SDK，每次新登录生成一次浏览器指纹并获取设备令牌，短信登录后读取任务接口核验账号，成功后生成 `private/config.json`。后续任务沿用已保存的设备和令牌，不重新生成指纹；无需安装浏览器。
 
 验证码输错后可以在同一会话内重输，最多提交三次，直接回车可取消。程序不会自动重发短信。登录失败时原配置会保留；验证码过期、发送频率限制等情况会直接停止。

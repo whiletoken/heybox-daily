@@ -30,7 +30,16 @@ git clone https://github.com/Cansiny0320/heybox-daily.git
 cd heybox-daily
 ```
 
-构建镜像，按提示输入手机号和验证码：
+也可以使用打包启动脚本一键构建镜像、引导登录并执行任务（首次使用先赋予执行权限）：
+
+```bash
+chmod +x scripts/docker.sh
+./scripts/docker.sh          # 构建镜像；未登录时先引导短信登录，再执行今日任务
+./scripts/docker.sh check    # 构建并查看今天任务进度
+./scripts/docker.sh login    # 仅重新登录
+```
+
+或者手动执行构建与登录：
 
 ```bash
 docker compose build heybox login
